@@ -51,6 +51,8 @@ function defaultValues(fields: Field[]): FieldValues {
     if (field.kind === "selectbox") {
       const def = field.options?.find((o) => o.default);
       if (def) values[field.id] = def.title;
+    } else if (field.kind === "checkbox" && field.checked_by_default) {
+      values[field.id] = "yes";
     }
   }
   return values;

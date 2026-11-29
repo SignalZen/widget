@@ -646,6 +646,7 @@ export type Field = {
   kind: "text" | "email" | "textarea" | "checkbox" | "selectbox";
   title: string;
   required?: boolean;
+  checked_by_default?: boolean;
   options?: FieldOption[];
 };
 
