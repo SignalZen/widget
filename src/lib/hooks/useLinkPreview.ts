@@ -9,7 +9,9 @@ const inflight = new Map<string, Promise<LinkPreview | null>>();
 const URL_RE = /https?:\/\/[^\s"'<>)]+/i;
 
 function extractFirstUrl(text: string): string | null {
-  return URL_RE.exec(text)?.[0] ?? null;
+  const raw = URL_RE.exec(text)?.[0];
+  if (!raw) return null;
+  return raw.replace(/[.,;:!?)\]]+$/, "");
 }
 
 export function useLinkPreview(text: string | undefined): LinkPreview | null {

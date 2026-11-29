@@ -21,6 +21,9 @@ export function parseJson(raw: unknown): LexicalNode | null {
 
 export function collectText(node: LexicalNode, parts: string[]): void {
   if (node.type === "text" && node.text) parts.push(node.text);
+  // For link/autolink nodes, include the href so URL extraction works even when
+  // the display text differs from the URL (e.g. "Click here" linking to https://…)
+  if ((node.type === "link" || node.type === "autolink") && node.url) parts.push(node.url);
   if (node.children) node.children.forEach((c) => collectText(c, parts));
 }
 
