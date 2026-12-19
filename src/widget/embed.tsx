@@ -26,6 +26,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { SignalzenWidget } from "@/components/signalzen/Widget";
 import {
   setUserData,
+  resetUserData,
+  destroyAllAppCookies,
   fetchGuestSession,
   pingUserSession,
   setPrefetchedSession,
@@ -84,6 +86,8 @@ const FONT_LINK_ID = "signalzen-font";
 
 // Stored so show() / hide() can target it regardless of mode.
 let _hostEl: HTMLElement | null = null;
+let _root: Root | null = null;
+let _mountedCfg: Config | null = null;
 
 // Per-appId in-flight promise — concurrent load() calls share one fetch.
 const _prefetchPromises = new Map<string, Promise<string | undefined>>();
@@ -197,6 +201,7 @@ function attachShadowAndRender(host: HTMLElement, cfg: Config, embedded: boolean
   shadow.appendChild(appRoot);
 
   const root: Root = createRoot(appRoot);
+  _root = root;
   root.render(
     <React.StrictMode>
       <SignalzenWidget
@@ -214,6 +219,7 @@ function attachShadowAndRender(host: HTMLElement, cfg: Config, embedded: boolean
 function mount(cfg: Config) {
   if (typeof document === "undefined") return;
   if (_hostEl) return; // idempotent
+  _mountedCfg = cfg;
 
   if (cfg.userData && Object.keys(cfg.userData).length > 0) {
     setUserData(cfg.userData);
@@ -339,8 +345,26 @@ class SignalZen {
   expand() {
     SignalZen.expand();
   }
+  reset() {
+    SignalZen.reset();
+  }
   suspend() {
     SignalZen.suspend();
+  }
+  /**
+   * Forget the visitor: clear all SignalZen cookies and restart the widget as on a first
+   * visit. userData goes back to what the widget was initialised with.
+   */
+  static reset() {
+    const cfg = _mountedCfg;
+    if (!cfg || typeof document === "undefined") return;
+    destroyAllAppCookies();
+    resetUserData(cfg.userData ?? {});
+    _root?.unmount();
+    _root = null;
+    _hostEl?.remove();
+    _hostEl = null;
+    mount(cfg);
   }
   static show() {
     if (_hostEl) _hostEl.style.removeProperty("display");
