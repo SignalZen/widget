@@ -20,6 +20,7 @@ import {
   getStoredDeliveredLastId,
   getStoredReadLastId,
   getUserData,
+  withFieldTitles,
   getUserUuid,
   loadMessage,
   loadMessages,
@@ -158,7 +159,9 @@ export function SignalzenBackendProvider({
   isOpen?: boolean;
   children: React.ReactNode;
 }) {
-  const { appId, windowUuid, status: sessionStatus, account, applySession } = useSession();
+  const { appId, windowUuid, status: sessionStatus, account, applySession, fields } = useSession();
+  const fieldsRef = useRef(fields);
+  fieldsRef.current = fields;
   const isOpenRef = useRef(isOpen);
   useEffect(() => {
     isOpenRef.current = isOpen;
@@ -303,7 +306,7 @@ export function SignalzenBackendProvider({
     let cancelled = false;
 
     // Send any pre-configured userData to the existing user on first live session
-    const initialData = getUserData();
+    const initialData = withFieldTitles(getUserData(), fieldsRef.current);
     if (Object.keys(initialData).length > 0) {
       updateUserData(appId, userUuid, initialData).catch(() => {});
     }
@@ -351,7 +354,7 @@ export function SignalzenBackendProvider({
       const data = (e as CustomEvent<Record<string, unknown>>).detail;
       const userUuid = getUserUuid();
       if (!userUuid) return;
-      updateUserData(appId, userUuid, data).catch(() => {});
+      updateUserData(appId, userUuid, withFieldTitles({ ...getUserData(), ...data }, fieldsRef.current)).catch(() => {});
     };
     document.addEventListener("signalzen.pushUserData", handler);
     return () => document.removeEventListener("signalzen.pushUserData", handler);
@@ -434,7 +437,7 @@ export function SignalzenBackendProvider({
           // First-time user: verify captcha if required, then create account
           const captchaToken = account?.captcha ? await requestCaptchaToken() : undefined;
           const created = await createUser(appId, {
-            ...getUserData(),
+            ...withFieldTitles(getUserData(), fieldsRef.current),
             ...(captchaToken ? { captcha_token: captchaToken } : {}),
           });
           userUuid = created.uuid;
@@ -474,7 +477,7 @@ export function SignalzenBackendProvider({
         if (!userUuid) {
           const captchaToken = account?.captcha ? await requestCaptchaToken() : undefined;
           const created = await createUser(appId, {
-            ...getUserData(),
+            ...withFieldTitles(getUserData(), fieldsRef.current),
             ...(captchaToken ? { captcha_token: captchaToken } : {}),
           });
           userUuid = created.uuid;
@@ -500,7 +503,7 @@ export function SignalzenBackendProvider({
         if (!appId) return;
         const captchaToken = account?.captcha ? await requestCaptchaToken() : undefined;
         const created = await createUser(appId, {
-          ...getUserData(),
+          ...withFieldTitles(getUserData(), fieldsRef.current),
           ...attrs,
           ...(captchaToken ? { captcha_token: captchaToken } : {}),
         });

@@ -25,6 +25,7 @@ import {
   fetchGuestSession,
   pingUserSession,
   getUserUuid,
+  fieldsToAsk,
   getGuestUuid,
   getBrowserLanguage,
   getLocalTime,
@@ -373,7 +374,15 @@ function WidgetShell({
   setGdprAccepted: (v: boolean) => void;
   proActiveMessages?: ApiMessage[];
 }) {
-  const { account, translation, fields, status, anyOnline } = useSession();
+  const { account, translation, fields: allFields, status, anyOnline } = useSession();
+  // userData can arrive after mount (pushUserData), so re-evaluate which fields still need asking.
+  const [, setUserDataVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setUserDataVersion((v) => v + 1);
+    document.addEventListener("signalzen.pushUserData", bump);
+    return () => document.removeEventListener("signalzen.pushUserData", bump);
+  }, []);
+  const fields = fieldsToAsk(allFields);
   const { initUser, captchaVisible, onCaptchaSolved } = useBackend();
   const helpEnabled = !account || account.help_enabled !== false;
   const userExists = !!getUserUuid();
