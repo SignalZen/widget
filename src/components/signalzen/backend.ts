@@ -659,7 +659,7 @@ export function postMessageWithFiles(
           reject(new Error("Invalid JSON response"));
         }
       } else {
-        reject(new Error(`Upload failed (HTTP ${xhr.status})`));
+        reject(new Error(apiErrorMessage(xhr.responseText) ?? `Upload failed (HTTP ${xhr.status})`));
       }
     });
     xhr.addEventListener("error", () => reject(new Error("Network error")));
@@ -667,6 +667,17 @@ export function postMessageWithFiles(
 
     xhr.send(fd);
   });
+}
+
+/** First error message ("detail", else "title") of a JSON:API-style error body, if any. */
+export function apiErrorMessage(responseText: string): string | undefined {
+  try {
+    const first = (JSON.parse(responseText) as { errors?: Array<{ detail?: string; title?: string }> })
+      ?.errors?.[0];
+    return first?.detail?.trim() || first?.title?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export type FieldOption = {
