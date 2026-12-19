@@ -443,6 +443,35 @@ export function getUserData(): Record<string, unknown> {
   return _userData;
 }
 
+/**
+ * Copy userData values that satisfy a field (via user_data_key) under the field's own
+ * title, so they are stored exactly like values submitted through the prerequisite form.
+ */
+export function withFieldTitles(
+  data: Record<string, unknown>,
+  fields: Field[],
+): Record<string, unknown> {
+  const result = { ...data };
+  for (const field of fields) {
+    const key = field.user_data_key;
+    if (!key || field.title in result) continue;
+    const value = data[key];
+    if (value === undefined || value === null || String(value).trim() === "") continue;
+    result[field.title] = value;
+  }
+  return result;
+}
+
+/** Fields whose value the host page has not already supplied through userData. */
+export function fieldsToAsk(fields: Field[]): Field[] {
+  return fields.filter((field) => {
+    const key = field.user_data_key;
+    if (!key) return true;
+    const value = _userData[key];
+    return value === undefined || value === null || String(value).trim() === "";
+  });
+}
+
 // ---------------------------------------------------------------------------
 
 const STATIC_USER_KEYS = new Set(["email", "name", "reference", "captcha_token"]);
@@ -647,6 +676,8 @@ export type Field = {
   title: string;
   required?: boolean;
   checked_by_default?: boolean;
+  /** userData attribute that, when supplied by the host page, makes this field unnecessary to ask. */
+  user_data_key?: string | null;
   options?: FieldOption[];
 };
 
