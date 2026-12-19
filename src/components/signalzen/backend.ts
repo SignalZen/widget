@@ -439,6 +439,11 @@ export function setUserData(data: Record<string, unknown>) {
   _userData = { ..._userData, ...data };
 }
 
+/** Replace (not merge) the stored userData, e.g. back to the initial configuration. */
+export function resetUserData(data: Record<string, unknown> = {}) {
+  _userData = { ...data };
+}
+
 export function getUserData(): Record<string, unknown> {
   return _userData;
 }
@@ -897,6 +902,16 @@ export function clearUserSession(): void {
   destroyCookie(cookieKey("_signalZen_first_open"));
   destroyCookie(cookieKey("_signalZen_delivered_last"));
   destroyCookie(cookieKey("_signalZen_read_last"));
+}
+
+/** Remove every SignalZen cookie of the current app, as if the visitor was brand new. */
+export function destroyAllAppCookies(): void {
+  if (typeof document === "undefined") return;
+  const suffix = _cookieAppId ? `_${_cookieAppId}` : "";
+  for (const entry of document.cookie.split("; ")) {
+    const name = entry.split("=")[0];
+    if (name.startsWith("_signalZen_") && (!suffix || name.endsWith(suffix))) destroyCookie(name);
+  }
 }
 
 export async function requestTranscript(appId: string, userUuid: string): Promise<void> {
